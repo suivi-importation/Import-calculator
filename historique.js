@@ -102,6 +102,7 @@ function exportDevisPdf(snapshot) {
   const prod = snap.produits?.[0] || {};
   const colis = snap.colis?.[0] || {};
   const sum = snap.summary || {};
+  const isPdd = Boolean(sum.hasPinduoduo || (Number(sum.fraisPinduoduoCny) || 0) > 0);
 
   const lines = [
     "IMPORT CALCULATOR - Devis CN -> MG",
@@ -109,7 +110,14 @@ function exportDevisPdf(snapshot) {
     `Taux : 1 CNY = ${snap.rates?.cny ?? "-"} Ar | 1 USD = ${snap.rates?.usd ?? "-"} Ar`,
     "------------------------------------------------------------",
     `Produit : ${prod.nom || "Devis sans titre"} (${prod.site || "-"})`,
-    `Quantite : ${prod.qte || 1} | PU : ${histFormatCny(prod.prixCny || 0)}`,
+    `Quantite : ${prod.qte || 1} | PU : ${histFormatCny(prod.prixCny || 0)}`
+  ];
+
+  if (isPdd) {
+    lines.push(`Frais Pinduoduo : ${histFormatCny(sum.fraisPinduoduoCny || 2)} (${histFormatAr(sum.fraisPinduoduoMga || 0)})`);
+  }
+
+  lines.push(
     `Colis : ${colis.l || 0}x${colis.w || 0}x${colis.h || 0} cm | ${colis.poids || 0} kg x ${colis.qte || 1}`,
     `Service : ${sum.serviceLabel || "Auto"}`,
     "------------------------------------------------------------",
@@ -118,7 +126,7 @@ function exportDevisPdf(snapshot) {
     `Montant du fret : ${histFormatAr(sum.fretMga || 0)}`,
     `COUT TOTAL : ${histFormatAr(sum.totalImport || 0)}`,
     `Cout unitaire : ${histFormatAr(sum.coutUnitaire || 0)}`
-  ];
+  );
 
   const blob = createSimplePdfBlob(lines);
   const url = URL.createObjectURL(blob);
@@ -152,16 +160,18 @@ function renderHistoriqueModal(historiqueList, handlers) {
 
   container.innerHTML = "";
   filtered.forEach((item) => {
+    const sum = item.summary || {};
+    const pddBadge = sum.hasPinduoduo ? ` · <span class="tr-badge badge-mar">PDD +2¥</span>` : "";
     const card = document.createElement("div");
     card.className = "hist-card";
     card.innerHTML = `
       <div class="hist-head">
         <strong>${histEscape(item.produits?.[0]?.nom?.trim() || "Devis sans titre")}</strong>
-        <span class="hist-total">${histFormatAr(item.summary?.totalImport || 0)}</span>
+        <span class="hist-total">${histFormatAr(sum.totalImport || 0)}</span>
       </div>
       <div class="hist-meta">
-        <span>${formatDateFr(item.savedAt)} · ${histEscape(item.summary?.serviceLabel || "Auto")}</span>
-        <small>Unité : ${histFormatAr(item.summary?.coutUnitaire || 0)} · CNY ${item.rates?.cny || "-"} / USD ${item.rates?.usd || "-"}</small>
+        <span>${formatDateFr(item.savedAt)} · ${histEscape(sum.serviceLabel || "Auto")}${pddBadge}</span>
+        <small>Unité : ${histFormatAr(sum.coutUnitaire || 0)} · CNY ${item.rates?.cny || "-"} / USD ${item.rates?.usd || "-"}</small>
       </div>
       <div class="tr-actions">
         <button type="button" class="btn btn-primary-navy btn-sm" data-hist-load="${item.id}">Charger</button>

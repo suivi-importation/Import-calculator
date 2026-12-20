@@ -1,6 +1,9 @@
 let appState = null;
 let lastComputedContext = {
   totalCny: 0,
+  hasPinduoduo: false,
+  fraisPinduoduoCny: 0,
+  fraisPinduoduoMga: 0,
   totalProduitsMga: 0,
   visaTotal: 0,
   fretMga: 0,
@@ -11,6 +14,7 @@ let lastComputedContext = {
 
 document.addEventListener("DOMContentLoaded", () => {
   appState = typeof loadState === "function" ? loadState() : {};
+  window.appState = appState;
   initAccordions();
   initModals();
   initDynamicRows();
@@ -494,86 +498,136 @@ function collectColis() {
 }
 
 function renderAllCalculations() {
-  const cny = appState.rates?.cny;
-  const usd = appState.rates?.usd;
-  const cnyOk = Number.isFinite(cny) && cny > 0;
-  const usdOk = Number.isFinite(usd) && usd > 0;
+  try {
+    appState = appState || (typeof loadState === "function" ? loadState() : {});
+    appState.rates = appState.rates || { cny: null, usd: null };
+    appState.visa = appState.visa || { pct: 3, fixe: 1000 };
+    appState.poids = appState.poids || { divisor: 6000, roundingRule: "exact" };
+    appState.transitaires = Array.isArray(appState.transitaires) ? appState.transitaires : [];
+    window.appState = appState;
 
-  const status = document.getElementById("rates-status");
-  if (status) {
-    status.textContent = cnyOk && usdOk
-      ? `Taux actifs : 1 CNY = ${cny} Ar | 1 USD = ${usd} Ar`
-      : "Taux CNY et USD requis pour activer tous les calculs.";
-    status.classList.toggle("is-valid", cnyOk && usdOk);
-  }
+    const cny = Number(appState.rates.cny);
+    const usd = Number(appState.rates.usd);
+    const cnyOk = Number.isFinite(cny) && cny > 0;
+    const usdOk = Number.isFinite(usd) && usd > 0;
 
-  const produits = collectProduits();
-  const prodRes = computeProduits(produits, cny);
-  document.querySelectorAll("#produits-list .produit-item").forEach((row, i) => {
-    const l = prodRes.lignes[i];
-    if (!l) return;
-    row.querySelector(".prod-total-cny").textContent = formatCny(l.ligneCny);
-    row.querySelector(".prod-total-mga").textContent = prodRes.hasValidRate ? formatAr(l.ligneMga) : "Taux CNY requis";
-  });
-  document.getElementById("total-produits-cny").textContent = formatCny(prodRes.totalCny);
-  document.getElementById("total-produits-mga").textContent = prodRes.hasValidRate ? formatAr(prodRes.totalMga) : "Taux CNY requis";
-
-  const visaRes = computeVisaAkory(prodRes.totalMga, appState.visa);
-  document.getElementById("label-visa-pct").textContent = visaRes.pct;
-  document.getElementById("val-visa-comm").textContent = prodRes.hasValidRate ? formatAr(visaRes.commission) : "0 Ar";
-  document.getElementById("val-visa-fixe").textContent = formatAr(visaRes.fixe);
-  document.getElementById("val-visa-total").textContent = prodRes.hasValidRate ? formatAr(visaRes.total) : formatAr(visaRes.fixe);
-
-  const colis = collectColis();
-  const poidsRes = computeColisMetrics(colis, appState.poids);
-  document.getElementById("metric-poids-reel").textContent = formatKg(poidsRes.poidsReelTotal);
-  document.getElementById("metric-poids-vol").textContent = formatKg(poidsRes.poidsVolTotal);
-  document.getElementById("metric-poids-fact").textContent = formatKg(poidsRes.poidsFacturable);
-  document.getElementById("metric-cbm").textContent = formatCbm(poidsRes.volumeCbmTotal);
-  document.getElementById("metric-diff-info").textContent =
-    `Écart PV − Réel : ${poidsRes.differencePvReel >= 0 ? "+" : ""}${formatKg(poidsRes.differencePvReel)} · Règle : ${poidsRes.roundingLabel} (div. ${poidsRes.divisor})`;
-
-  const selectEl = document.getElementById("select-service");
-  const selectedId = selectEl?.value || "";
-  const selectedService = (appState.transitaires || []).find((t) => t.id === selectedId);
-  const proposalsByType = buildAllProposals(appState.transitaires || [], colis, appState.poids, appState.rates, prodRes.totalMga, visaRes.total, prodRes.totalQte);
-
-  renderProposalsSection(proposalsByType, selectedId, (chosenId) => {
-    if (selectEl) selectEl.value = chosenId;
-    renderAllCalculations();
-  });
-
-  const activeProposal = (selectedService && [...(proposalsByType.aerien || []), ...(proposalsByType.maritime || [])].find((p) => p.serviceId === selectedService.id))
-    || pickAutoProposal(proposalsByType);
-
-  let fretMga = 0;
-  if (activeProposal) {
-    document.getElementById("fret-tarif").textContent = `${activeProposal.tarifLabel || "--"}${selectedService ? "" : " (auto)"}`;
-    document.getElementById("fret-delai").textContent = activeProposal.delai || "Non renseigné";
-    if (activeProposal.valid) {
-      fretMga = activeProposal.fretMga;
-      document.getElementById("fret-montant").textContent = activeProposal.type === "maritime"
-        ? `${formatAr(fretMga)} (${activeProposal.fretUsd.toFixed(2)} $)`
-        : formatAr(fretMga);
-    } else {
-      document.getElementById("fret-montant").textContent = activeProposal.warnings?.[0] || "Incomplet";
+    const status = document.getElementById("rates-status");
+    if (status) {
+      status.textContent = cnyOk && usdOk
+        ? `Taux actifs : 1 CNY = ${cny} Ar | 1 USD = ${usd} Ar`
+        : "Taux CNY et USD requis pour activer tous les calculs.";
+      status.classList.toggle("is-valid", cnyOk && usdOk);
     }
+
+    const produits = collectProduits();
+    const prodRes = typeof computeProduits === "function"
+      ? computeProduits(produits, cnyOk ? cny : null, 2)
+      : { hasValidRate: cnyOk, lignes: [], hasPinduoduo: false, totalProduitsCny: 0, fraisPinduoduoCny: 0, fraisPinduoduoMga: 0, totalCny: 0, totalProduitsMga: 0, totalMga: 0, totalQte: 0 };
+
+    document.querySelectorAll("#produits-list .produit-item").forEach((row, i) => {
+      const l = prodRes.lignes?.[i];
+      if (!l) return;
+      const elCny = row.querySelector(".prod-total-cny");
+      const elMga = row.querySelector(".prod-total-mga");
+      if (elCny) elCny.textContent = formatCny(l.ligneCny);
+      if (elMga) elMga.textContent = cnyOk ? formatAr(l.ligneMga) : "Taux CNY requis";
+    });
+
+    const elTotCny = document.getElementById("total-produits-cny");
+    const elTotMga = document.getElementById("total-produits-mga");
+    if (elTotCny) {
+      elTotCny.textContent = prodRes.hasPinduoduo
+        ? `${formatCny(prodRes.totalCny)} (incl. ${formatCny(prodRes.fraisPinduoduoCny)} PDD)`
+        : formatCny(prodRes.totalProduitsCny);
+    }
+    if (elTotMga) {
+      elTotMga.textContent = cnyOk ? formatAr(prodRes.totalMga) : "Taux CNY requis";
+    }
+
+    const visaRes = typeof computeVisaAkory === "function"
+      ? computeVisaAkory(prodRes.totalMga, appState.visa)
+      : { pct: 3, fixe: 1000, commission: 0, total: 1000 };
+
+    const setText = (id, txt) => {
+      const el = document.getElementById(id);
+      if (el) el.textContent = txt;
+    };
+
+    setText("label-visa-pct", visaRes.pct);
+    setText("val-visa-comm", cnyOk ? formatAr(visaRes.commission) : "0 Ar");
+    setText("val-visa-fixe", formatAr(visaRes.fixe));
+    setText("val-visa-total", cnyOk ? formatAr(visaRes.total) : formatAr(visaRes.fixe));
+
+    const colis = collectColis();
+    const poidsRes = typeof computeColisMetrics === "function"
+      ? computeColisMetrics(colis, appState.poids)
+      : { poidsReelTotal: 0, poidsVolTotal: 0, poidsFacturable: 0, volumeCbmTotal: 0, differencePvReel: 0, roundingLabel: "Exact", divisor: 6000 };
+
+    setText("metric-poids-reel", formatKg(poidsRes.poidsReelTotal || 0));
+    setText("metric-poids-vol", formatKg(poidsRes.poidsVolTotal || 0));
+    setText("metric-poids-fact", formatKg(poidsRes.poidsFacturable || 0));
+    setText("metric-cbm", formatCbm(poidsRes.volumeCbmTotal || 0));
+    setText(
+      "metric-diff-info",
+      `Écart PV − Réel : ${(poidsRes.differencePvReel || 0) >= 0 ? "+" : ""}${formatKg(poidsRes.differencePvReel || 0)} · Règle : ${poidsRes.roundingLabel || "Exact"} (div. ${poidsRes.divisor || 6000})`
+    );
+
+    const selectEl = document.getElementById("select-service");
+    const selectedId = selectEl?.value || "";
+    const selectedService = appState.transitaires.find((t) => t.id === selectedId);
+
+    const proposalsByType = typeof buildAllProposals === "function"
+      ? buildAllProposals(appState.transitaires, colis, appState.poids, appState.rates, prodRes.totalMga, visaRes.total, prodRes.totalQte)
+      : { aerien: [], maritime: [] };
+
+    if (typeof renderProposalsSection === "function") {
+      renderProposalsSection(proposalsByType, selectedId, (chosenId) => {
+        if (selectEl) selectEl.value = chosenId;
+        renderAllCalculations();
+      });
+    }
+
+    const allProps = [...(proposalsByType.aerien || []), ...(proposalsByType.maritime || [])];
+    const activeProposal = (selectedService && allProps.find((p) => p.serviceId === selectedService.id))
+      || (typeof pickAutoProposal === "function" ? pickAutoProposal(proposalsByType) : null);
+
+    let fretMga = 0;
+    if (activeProposal) {
+      setText("fret-tarif", `${activeProposal.tarifLabel || "--"}${selectedService ? "" : " (auto)"}`);
+      setText("fret-delai", activeProposal.delai || "Non renseigné");
+      if (activeProposal.valid) {
+        fretMga = Number(activeProposal.fretMga) || 0;
+        const fretUsd = Number(activeProposal.fretUsd) || 0;
+        setText("fret-montant", activeProposal.type === "maritime" ? `${formatAr(fretMga)} (${fretUsd.toFixed(2)} $)` : formatAr(fretMga));
+      } else {
+        setText("fret-montant", activeProposal.warnings?.[0] || "Incomplet");
+      }
+    }
+
+    const recap = typeof computeRecap === "function"
+      ? computeRecap(prodRes.totalMga, visaRes.total, fretMga, prodRes.totalQte, cnyOk)
+      : { totalImport: cnyOk ? prodRes.totalMga + visaRes.total + fretMga : 0, coutUnitaire: 0 };
+
+    setText("recap-produits", cnyOk ? formatAr(prodRes.totalMga) : "Taux CNY requis");
+    setText("recap-visa", cnyOk ? formatAr(visaRes.total) : "0 Ar");
+    setText("recap-fret", formatAr(fretMga));
+    setText("recap-total", cnyOk ? formatAr(recap.totalImport) : "Taux requis");
+    setText("recap-unitaire", cnyOk ? formatAr(recap.coutUnitaire) : "0 Ar");
+
+    lastComputedContext = {
+      totalCny: prodRes.hasPinduoduo ? prodRes.totalCny : prodRes.totalProduitsCny,
+      hasPinduoduo: prodRes.hasPinduoduo,
+      fraisPinduoduoCny: prodRes.fraisPinduoduoCny,
+      fraisPinduoduoMga: prodRes.fraisPinduoduoMga,
+      totalProduitsMga: prodRes.totalMga,
+      visaTotal: visaRes.total,
+      fretMga,
+      totalImport: recap.totalImport,
+      coutUnitaire: recap.coutUnitaire,
+      serviceLabel: activeProposal ? `${activeProposal.transitaire} — ${activeProposal.serviceNom}` : "Auto"
+    };
+    window.lastComputedContext = lastComputedContext;
+  } catch (err) {
+    console.error("Erreur renderAllCalculations :", err);
   }
-
-  const recap = computeRecap(prodRes.totalMga, visaRes.total, fretMga, prodRes.totalQte, prodRes.hasValidRate);
-  document.getElementById("recap-produits").textContent = prodRes.hasValidRate ? formatAr(prodRes.totalMga) : "Taux CNY requis";
-  document.getElementById("recap-visa").textContent = prodRes.hasValidRate ? formatAr(visaRes.total) : "0 Ar";
-  document.getElementById("recap-fret").textContent = formatAr(fretMga);
-  document.getElementById("recap-total").textContent = prodRes.hasValidRate ? formatAr(recap.totalImport) : "Taux requis";
-  document.getElementById("recap-unitaire").textContent = prodRes.hasValidRate ? formatAr(recap.coutUnitaire) : "0 Ar";
-
-  lastComputedContext = {
-    totalCny: prodRes.totalCny,
-    totalProduitsMga: prodRes.totalMga,
-    visaTotal: visaRes.total,
-    fretMga,
-    totalImport: recap.totalImport,
-    coutUnitaire: recap.coutUnitaire,
-    serviceLabel: activeProposal ? `${activeProposal.transitaire} — ${activeProposal.serviceNom}` : "Auto"
-  };
 }
