@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>IMPORT CALCULATOR</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <header class="app-header">
+    <div class="header-top">
+      <h1>IMPORT <span>CALCULATOR</span></h1>
+      <span class="badge-route">CN → MG</span>
+    </div>
+    <div class="rates-bar">
+      <div class="rate-item rate-required">
+        <label for="rate-cny">1 CNY =</label>
+        <input type="number" id="rate-cny" placeholder="Entrer..." min="0.01" step="0.01" required>
+        <span>Ar</span>
+      </div>
+      <div class="rate-item rate-required">
+        <label for="rate-usd">1 USD =</label>
+        <input type="number" id="rate-usd" placeholder="Entrer..." min="0.01" step="0.01" required>
+        <span>Ar</span>
+      </div>
+    </div>
+    <p class="rate-hint" id="rates-status">Saisissez les taux CNY et USD pour activer tous les calculs.</p>
+  </header>
+
+  <main class="container">
+    <section class="card">
+      <div class="card-header" data-toggle="sec-produits">
+        <h2>1. Produit</h2>
+        <span class="toggle-icon">−</span>
+      </div>
+      <div class="card-body" id="sec-produits">
+        <div class="ocr-bar">
+          <label for="input-ocr-file" class="btn btn-outline-gold" id="btn-import-ocr">📷 Importer une capture</label>
+          <input type="file" id="input-ocr-file" accept="image/*" class="ocr-file-input">
+        </div>
+        <div id="produits-list">
+          <div class="produit-item grid-2">
+            <div class="form-group full-width"><label>Nom du produit</label><input type="text" class="prod-nom" placeholder="Ex : Anti-fuite radiateur..."></div>
+            <div class="form-group"><label>Site</label><select class="prod-site"><option value="Pinduoduo">Pinduoduo</option><option value="Taobao">Taobao</option><option value="1688">1688</option><option value="Autre">Autre</option></select></div>
+            <div class="form-group"><label>Quantité</label><input type="number" class="prod-qte" value="1" min="1" step="1"></div>
+            <div class="form-group"><label>Prix unitaire (CNY)</label><input type="number" class="prod-prix-cny" placeholder="0.00" min="0" step="0.01"></div>
+            <div class="form-group"><label>Total (CNY / Ar)</label><div class="readonly-val"><span class="prod-total-cny">0 ¥</span><br><small class="prod-total-mga">0 Ar</small></div></div>
+          </div>
+        </div>
+        <div class="sub-total-box">
+          <div><span>Total produits (CNY)</span><strong id="total-produits-cny">0 ¥</strong></div>
+          <div><span>Total produits (MGA)</span><strong id="total-produits-mga">0 Ar</strong></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-header" data-toggle="sec-visa">
+        <h2>2. Frais Visa Akory</h2>
+        <span class="toggle-icon">−</span>
+      </div>
+      <div class="card-body" id="sec-visa">
+        <div class="summary-rows">
+          <div class="summary-row"><span>Commission (<span id="label-visa-pct">3</span> %)</span><strong id="val-visa-comm">0 Ar</strong></div>
+          <div class="summary-row"><span>Frais fixes de transaction</span><strong id="val-visa-fixe">1 000 Ar</strong></div>
+          <div class="summary-row highlight-row"><span>Total Visa Akory</span><strong id="val-visa-total">0 Ar</strong></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-header" data-toggle="sec-colis">
+        <h2>3. Dimensions et poids des colis</h2>
+        <span class="toggle-icon">−</span>
+      </div>
+      <div class="card-body" id="sec-colis">
+        <div id="colis-list" class="items-list">
+          <div class="item-box colis-item">
+            <div class="item-box-header"><span>Colis #1</span><button type="button" class="btn-icon btn-remove" title="Supprimer">✕</button></div>
+            <div class="grid-3">
+              <div class="form-group"><label>Long. (cm)</label><input type="number" class="colis-l" placeholder="0" min="0" step="0.1"></div>
+              <div class="form-group"><label>Larg. (cm)</label><input type="number" class="colis-w" placeholder="0" min="0" step="0.1"></div>
+              <div class="form-group"><label>Haut. (cm)</label><input type="number" class="colis-h" placeholder="0" min="0" step="0.1"></div>
+            </div>
+            <div class="grid-2 mt-sm">
+              <div class="form-group"><label>Poids réel (kg)</label><input type="number" class="colis-poids" placeholder="0" min="0" step="0.01"></div>
+              <div class="form-group"><label>Nb colis identiques</label><input type="number" class="colis-qte" value="1" min="1" step="1"></div>
+            </div>
+          </div>
+        </div>
+        <button type="button" class="btn btn-secondary btn-block" id="btn-add-colis">+ Ajouter un colis</button>
+        <div class="metrics-grid mt-sm">
+          <div class="metric-box"><span>Poids réel</span><strong id="metric-poids-reel">0 kg</strong></div>
+          <div class="metric-box"><span>Poids vol. (PV)</span><strong id="metric-poids-vol">0 kg</strong></div>
+          <div class="metric-box gold-border"><span>Poids facturable</span><strong id="metric-poids-fact">0 kg</strong></div>
+          <div class="metric-box"><span>Volume (CBM)</span><strong id="metric-cbm">0,0000 CBM</strong></div>
+        </div>
+        <p class="rate-hint" id="metric-diff-info" style="color: var(--muted); margin-top: 8px;">Écart PV − Réel : 0 kg · Règle : Exact (aucun arrondi) (div. 6000)</p>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-header" data-toggle="sec-fret">
+        <h2>4. Transitaire & Calcul du fret</h2>
+        <span class="toggle-icon">−</span>
+      </div>
+      <div class="card-body" id="sec-fret">
+        <div class="form-group">
+          <label for="select-service">Service d'expédition (optionnel — auto si vide)</label>
+          <select id="select-service"><option value="">-- Automatique (meilleur compromis / moins cher) --</option></select>
+        </div>
+        <div class="summary-rows mt-sm">
+          <div class="summary-row"><span>Tarif appliqué</span><strong id="fret-tarif">--</strong></div>
+          <div class="summary-row"><span>Délai estimé</span><strong id="fret-delai">--</strong></div>
+          <div class="summary-row highlight-row"><span>Montant du fret</span><strong id="fret-montant">0 Ar</strong></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-header" data-toggle="sec-propositions">
+        <h2>5. Proposition d'expédition</h2>
+        <span class="toggle-icon">−</span>
+      </div>
+      <div class="card-body" id="sec-propositions">
+        <p class="empty-hint">Saisissez un prix, un poids ou des dimensions pour comparer automatiquement les frets.</p>
+      </div>
+    </section>
+    <section class="card card-recap">
+      <div class="card-header"><h2>Récapitulatif du devis</h2></div>
+      <div class="card-body">
+        <div class="summary-rows">
+          <div class="summary-row"><span>Produits (MGA)</span><strong id="recap-produits">0 Ar</strong></div>
+          <div class="summary-row"><span>Frais Visa Akory</span><strong id="recap-visa">0 Ar</strong></div>
+          <div class="summary-row"><span>Montant du fret</span><strong id="recap-fret">0 Ar</strong></div>
+        </div>
+        <div class="grand-total-box">
+          <span class="gt-label">COÛT TOTAL D'IMPORTATION</span>
+          <div class="gt-value" id="recap-total">0 Ar</div>
+          <div class="gt-unit">Coût final par unité : <strong id="recap-unitaire">0 Ar</strong></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <nav class="bottom-bar">
+    <button type="button" class="nav-btn" id="btn-save-devis"><span>💾</span><small>Enregistrer</small></button>
+    <button type="button" class="nav-btn" id="btn-export-pdf"><span>📄</span><small>PDF</small></button>
+    <button type="button" class="nav-btn" data-open-modal="modal-historique"><span>🕒</span><small>Historique</small></button>
+    <button type="button" class="nav-btn" data-open-modal="modal-transitaires"><span>🚚</span><small>Transitaires</small></button>
+    <button type="button" class="nav-btn" data-open-modal="modal-parametres"><span>⚙️</span><small>Paramètres</small></button>
+  </nav>
+
+  <div class="modal" id="modal-historique">
+    <div class="modal-content">
+      <div class="modal-header"><h3>Historique des devis</h3><button type="button" class="btn-icon btn-close-modal">✕</button></div>
+      <div class="modal-body">
+        <div class="hist-toolbar">
+          <input type="text" id="hist-search" placeholder="Rechercher un produit ou service...">
+        </div>
+        <div id="historique-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="modal-transitaires">
+    <div class="modal-content">
+      <div class="modal-header"><h3>Mes transitaires</h3><button type="button" class="btn-icon btn-close-modal">✕</button></div>
+      <div class="modal-body">
+        <form id="form-transitaire" class="tr-form-box">
+          <h4 id="tr-form-title">Ajouter un service</h4>
+          <input type="hidden" id="tr-id">
+          <div class="grid-2">
+            <div class="form-group"><label for="tr-nom">Transitaire</label><input type="text" id="tr-nom" required></div>
+            <div class="form-group"><label for="tr-type">Transport</label><select id="tr-type"><option value="aerien">Aérien</option><option value="maritime">Maritime</option></select></div>
+            <div class="form-group"><label for="tr-service">Nom du service</label><input type="text" id="tr-service" required></div>
+            <div class="form-group"><label for="tr-tarif">Tarif</label><input type="number" id="tr-tarif" min="1" step="0.01" required></div>
+            <div class="form-group"><label for="tr-unite">Unité</label><select id="tr-unite"><option value="Ar/kg">Ar/kg</option><option value="USD/CBM">USD/CBM</option></select></div>
+            <div class="form-group"><label for="tr-delai">Délai estimé</label><input type="text" id="tr-delai"></div>
+            <div class="form-group"><label for="tr-divisor">Diviseur vol.</label><input type="number" id="tr-divisor" value="6000" min="1" step="100"></div>
+            <div class="form-group"><label for="tr-rounding">Arrondi poids</label><select id="tr-rounding"><option value="exact">Exact</option><option value="ceil_0_5">Sup. 0,5 kg</option><option value="ceil_1">Sup. 1 kg</option><option value="round_0_5">Proche 0,5 kg</option><option value="round_1">Proche 1 kg</option></select></div>
+            <div class="form-group full-width"><label for="tr-desc">Description</label><input type="text" id="tr-desc"></div>
+          </div>
+          <div class="tr-actions">
+            <button type="submit" class="btn btn-primary-navy btn-sm">Enregistrer</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="btn-tr-cancel" style="display:none;">Annuler</button>
+          </div>
+        </form>
+        <div id="transitaires-list"></div>
+        <button type="button" class="btn btn-secondary btn-block mt-sm" id="btn-reset-transitaires">Restaurer les tarifs Importation Express</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="modal-parametres">
+    <div class="modal-content">
+      <div class="modal-header"><h3>Paramètres</h3><button type="button" class="btn-icon btn-close-modal">✕</button></div>
+      <div class="modal-body">
+        <div class="grid-2">
+          <div class="form-group"><label for="param-visa-pct">Commission Visa Akory (%)</label><input type="number" id="param-visa-pct" value="3" min="0" step="0.1"></div>
+          <div class="form-group"><label for="param-visa-fixe">Frais fixes Visa Akory (Ar)</label><input type="number" id="param-visa-fixe" value="1000" min="0" step="100"></div>
+        </div>
+        <div class="grid-2 mt-sm">
+          <div class="form-group"><label for="param-divisor">Diviseur volumétrique</label><input type="number" id="param-divisor" value="6000" min="1" step="100"></div>
+          <div class="form-group"><label for="param-rounding">Règle d'arrondi</label><select id="param-rounding"><option value="exact">Exact</option><option value="ceil_0_5">Sup. 0,5 kg</option><option value="ceil_1">Sup. 1 kg</option><option value="round_0_5">Proche 0,5 kg</option><option value="round_1">Proche 1 kg</option></select></div>
+        </div>
+        <button type="button" class="btn btn-secondary btn-block mt-sm" id="btn-reset-params">Réinitialiser paramètres</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="modal-ocr">
+    <div class="modal-content">
+      <div class="modal-header"><h3>Analyse de capture (OCR)</h3><button type="button" class="btn-icon btn-close-modal">✕</button></div>
+      <div class="modal-body">
+        <div class="ocr-preview-box"><img id="ocr-preview-img" alt="Aperçu capture"></div>
+        <div class="ocr-status" id="ocr-status">Préparation...</div>
+        <div class="ocr-alert" id="ocr-alert" style="display:none;"></div>
+        <div class="ocr-candidates" id="ocr-candidates"></div>
+        <div class="grid-2">
+          <div class="form-group full-width"><label for="ocr-nom-input">Nom / variante détectée</label><input type="text" id="ocr-nom-input"></div>
+          <div class="form-group full-width"><label for="ocr-prix-input">Prix détecté en CNY</label><input type="number" id="ocr-prix-input" min="0" step="0.01"></div>
+        </div>
+        <div class="form-group mt-sm"><label for="ocr-raw-text">Texte brut OCR</label><textarea id="ocr-raw-text" class="ocr-raw-text" readonly></textarea></div>
+        <div class="tr-actions"><button type="button" class="btn btn-primary-navy btn-block" id="btn-ocr-validate">✓ Valider dans le produit #1</button></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/storage.js"></script>
+  <script src="js/calcul.js"></script>
+  <script src="js/poids.js"></script>
+  <script src="js/transitaires.js"></script>
+  <script src="js/propositions.js"></script>
+  <script src="js/ocr.js"></script>
+  <script src="js/historique.js"></script>
+  <script src="js/app.js"></script>
+  <script>
+(function () {
+  const btn = document.getElementById("btn-save-devis");
+  if (!btn) return;
+
+  function saveDevisFallback() {
+    try {
+      const raw = localStorage.getItem("import_calc_state_v1");
+      const state = raw ? JSON.parse(raw) : {};
+      state.historique = Array.isArray(state.historique) ? state.historique : [];
+
+      const prodEl = document.querySelector("#produits-list .produit-item");
+      const colisEl = document.querySelector("#colis-list .colis-item");
+      const snapshot = {
+        id: "dev_" + Date.now(),
+        savedAt: new Date().toISOString(),
+        rates: {
+          cny: parseFloat(document.getElementById("rate-cny")?.value) || state.rates?.cny || null,
+          usd: parseFloat(document.getElementById("rate-usd")?.value) || state.rates?.usd || null
+        },
+        selectedServiceId: document.getElementById("select-service")?.value || "",
+        produits: [{
+          nom: prodEl?.querySelector(".prod-nom")?.value?.trim() || "",
+          site: prodEl?.querySelector(".prod-site")?.value || "Pinduoduo",
+          qte: parseFloat(prodEl?.querySelector(".prod-qte")?.value) || 1,
+          prixCny: parseFloat(prodEl?.querySelector(".prod-prix-cny")?.value) || 0
+        }],
+        colis: [{
+          l: parseFloat(colisEl?.querySelector(".colis-l")?.value) || 0,
+          w: parseFloat(colisEl?.querySelector(".colis-w")?.value) || 0,
+          h: parseFloat(colisEl?.querySelector(".colis-h")?.value) || 0,
+          poids: parseFloat(colisEl?.querySelector(".colis-poids")?.value) || 0,
+          qte: parseFloat(colisEl?.querySelector(".colis-qte")?.value) || 1
+        }],
+        summary: window.lastComputedContext || {}
+      };
+
+      state.historique = [snapshot, ...state.historique].slice(0, 100);
+      localStorage.setItem("import_calc_state_v1", JSON.stringify(state));
+      if (typeof appState === "object" && appState) appState.historique = state.historique;
+
+      const small = btn.querySelector("small");
+      if (small) {
+        const old = small.textContent;
+        small.textContent = "OK";
+        setTimeout(() => { small.textContent = old || "Enregistrer"; }, 1200);
+      }
+    } catch (err) {
+      alert("Erreur sauvegarde : " + err.message);
+    }
+  }
+
+  btn.disabled = false;
+  btn.style.pointerEvents = "auto";
+  btn.style.position = "relative";
+  btn.style.zIndex = "999";
+  btn.addEventListener("click", function (e) {
+    if (typeof appState === "object" && appState && typeof buildDevisSnapshot === "function" && typeof saveState === "function") {
+      return;
+    }
+    e.preventDefault();
+    saveDevisFallback();
+  });
+})();
+</script>
+
+</body>
+</html>
